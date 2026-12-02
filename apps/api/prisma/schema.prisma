@@ -1,0 +1,160 @@
+// Schema inicial (Etapa 01). Valores monetários em centavos.
+// Embeddings de rosto usam pgvector: Prisma não suporta o tipo nativamente,
+// então a tabela FaceEmbedding recebe a coluna vector via migration SQL manual
+// (ver apps/api/README.md).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  PHOTOGRAPHER
+  CUSTOMER
+}
+
+enum PhotoStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELED
+  REFUNDED
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(CUSTOMER)
+  createdAt    DateTime      @default(now())
+  photographer Photographer?
+  orders       Order[]
+}
+
+model Photographer {
+  id        String              @id @default(uuid())
+  userId    String              @unique
+  user      User                @relation(fields: [userId], references: [id])
+  pixKey    String?
+  events    EventPhotographer[]
+  photos    Photo[]
+  payouts   Payout[]
+}
+
+model Event {
+  id            String              @id @default(uuid())
+  name          String
+  slug          String              @unique
+  date          DateTime
+  location      String?
+  coverUrl      String?
+  pricePerPhoto Int                 // centavos
+  published     Boolean             @default(false)
+  createdAt     DateTime            @default(now())
+  photographers EventPhotographer[]
+  photos        Photo[]
+  packages      Package[]
+}
+
+model EventPhotographer {
+  eventId        String
+  photographerId String
+  event          Event        @relation(fields: [eventId], references: [id])
+  photographer   Photographer @relation(fields: [photographerId], references: [id])
+
+  @@id([eventId, photographerId])
+}
+
+model Photo {
+  id             String        @id @default(uuid())
+  eventId        String
+  photographerId String?
+  event          Event         @relation(fields: [eventId], references: [id])
+  photographer   Photographer? @relation(fields: [photographerId], references: [id])
+  originalKey    String        // chave no bucket privado
+  previewKey     String?       // prévia com marca d'água
+  status         PhotoStatus   @default(UPLOADED)
+  uploadedById   String
+  createdAt      DateTime      @default(now())
+  faces          FaceEmbedding[]
+  orderItems     OrderItem[]
+
+  @@index([eventId, status])
+}
+
+model FaceEmbedding {
+  id      String @id @default(uuid())
+  photoId String
+  photo   Photo  @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  // coluna `embedding vector(512)` adicionada via migration SQL (pgvector)
+  bbox    Json?
+
+  @@index([photoId])
+}
+
+model Package {
+  id         String @id @default(uuid())
+  eventId    String
+  event      Event  @relation(fields: [eventId], references: [id])
+  name       String
+  photoCount Int?   // null = todas as fotos do evento
+  price      Int    // centavos
+  active     Boolean @default(true)
+}
+
+model Order {
+  id           String      @id @default(uuid())
+  userId       String?
+  user         User?       @relation(fields: [userId], references: [id])
+  email        String
+  status       OrderStatus @default(PENDING)
+  totalCents   Int
+  gatewayRef   String?     @unique
+  createdAt    DateTime    @default(now())
+  paidAt       DateTime?
+  items        OrderItem[]
+}
+
+model OrderItem {
+  id               String @id @default(uuid())
+  orderId          String
+  photoId          String
+  order            Order  @relation(fields: [orderId], references: [id])
+  photo            Photo  @relation(fields: [photoId], references: [id])
+  priceCents       Int
+  commissionRate   Decimal @db.Decimal(5, 4) // ex.: 0.2000 (congelada na venda)
+  commissionCents  Int
+  photographerCents Int
+  payoutId         String?
+  payout           Payout? @relation(fields: [payoutId], references: [id])
+
+  @@index([orderId])
+}
+
+model Payout {
+  id             String       @id @default(uuid())
+  photographerId String
+  photographer   Photographer @relation(fields: [photographerId], references: [id])
+  amountCents    Int
+  status         PayoutStatus @default(PENDING)
+  createdAt      DateTime     @default(now())
+  paidAt         DateTime?
+  items          OrderItem[]
+}

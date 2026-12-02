@@ -1,4 +1,8 @@
-import "dotenv/config";
+import { config as loadEnv } from "dotenv";
+import { fileURLToPath } from "node:url";
+
+// O .env fica na raiz do monorepo (3 pastas acima de src/)
+loadEnv({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) });
 import { z } from "zod";
 
 const schema = z.object({

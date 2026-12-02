@@ -1,7 +1,6 @@
 // Schema inicial (Etapa 01). Valores monetários em centavos.
-// Embeddings de rosto usam pgvector: Prisma não suporta o tipo nativamente,
-// então a tabela FaceEmbedding recebe a coluna vector via migration SQL manual
-// (ver apps/api/README.md).
+// Embeddings de rosto usam pgvector (tipo Unsupported no Prisma).
+// A extensão e o índice HNSW ficam em SQL manual (ver apps/api/README.md).
 
 generator client {
   provider = "prisma-client-js"
@@ -103,7 +102,7 @@ model FaceEmbedding {
   id      String @id @default(uuid())
   photoId String
   photo   Photo  @relation(fields: [photoId], references: [id], onDelete: Cascade)
-  // coluna `embedding vector(512)` adicionada via migration SQL (pgvector)
+  embedding Unsupported("vector(512)")?
   bbox    Json?
 
   @@index([photoId])

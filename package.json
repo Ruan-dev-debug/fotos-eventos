@@ -1,0 +1,10 @@
+{
+  "name": "fotos-eventos",
+  "private": true,
+  "workspaces": ["apps/api"],
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "build:api": "npm run build -w apps/api",
+    "typecheck": "npm run typecheck -w apps/api"
+  }
+}

@@ -17,14 +17,14 @@
 
 ## Checklist
 
-- [ ] 01 Estrutura e banco
-- [ ] 02 Login e usuários
+- [x] 01 Estrutura e banco
+- [x] 02 Login e usuários
 - [ ] 03 Eventos e fotógrafos
 - [ ] 04 Upload e armazenamento
 - [ ] 05 IA e reconhecimento facial
 - [ ] 06 Site do cliente e galerias
 - [ ] 07 Carrinho e pacotes
-- [ ] 08 Pagamentos
+- [ ] 08 Pagamentos — **equipe de pagamentos** (ver [docs/05-pagamentos.md](05-pagamentos.md))
 - [ ] 09 Download dos originais
 - [ ] 10 Dashboard e relatórios
 

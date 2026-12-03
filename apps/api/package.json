@@ -8,19 +8,24 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "db:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts",
     "db:generate": "dotenv -e ../../.env -- prisma generate",
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:studio": "dotenv -e ../../.env -- prisma studio"
   },
   "dependencies": {
-    "dotenv-cli": "^7.4.2",
     "@fastify/cors": "^10.0.0",
+    "@fastify/jwt": "^9.1.0",
     "@prisma/client": "^6.0.0",
+    "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.5",
+    "dotenv-cli": "^7.4.2",
     "fastify": "^5.0.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.0.0",
     "prisma": "^6.0.0",
     "tsx": "^4.19.0",

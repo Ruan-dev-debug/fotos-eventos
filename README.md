@@ -32,6 +32,7 @@ docker compose up -d      # Postgres (pgvector), Redis e MinIO (S3 local)
 - [Regras de negócio](docs/02-regras-de-negocio.md)
 - [Arquitetura e stack](docs/03-arquitetura.md)
 - [Roadmap por etapas](docs/04-roadmap.md)
+- [Módulo de pagamentos (contrato para a equipe)](docs/05-pagamentos.md)
 - [Como contribuir](CONTRIBUTING.md)
 
 ## Primeiro objetivo

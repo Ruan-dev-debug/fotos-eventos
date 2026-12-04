@@ -19,7 +19,7 @@
 
 - [x] 01 Estrutura e banco
 - [x] 02 Login e usuários
-- [ ] 03 Eventos e fotógrafos
+- [x] 03 Eventos e fotógrafos
 - [ ] 04 Upload e armazenamento
 - [ ] 05 IA e reconhecimento facial
 - [ ] 06 Site do cliente e galerias

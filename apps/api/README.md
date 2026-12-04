@@ -46,3 +46,29 @@ Administradores e fotógrafos **não** se cadastram sozinhos. O primeiro admin �
 `npm run db:seed -w apps/api` (usa `ADMIN_EMAIL` e `ADMIN_PASSWORD` do `.env`).
 
 Testes: `npm test -w apps/api` (não precisam de banco).
+
+## Eventos e fotógrafos (Etapa 03)
+
+Valores de preço sempre em **centavos** (R$ 15,00 = `1500`). Todas as rotas `/admin/*` exigem papel `ADMIN`.
+
+| Rota | Quem | O que faz |
+| ---- | ---- | --------- |
+| `GET /events` | público | Lista só eventos **publicados** |
+| `GET /events/:slug` | público | Um evento publicado (não publicado = 404) |
+| `POST /admin/events` | admin | Cria evento (nasce **não publicado**; o `slug` é gerado do nome e não muda depois) |
+| `GET /admin/events` · `GET /admin/events/:id` | admin | Lista todos / detalhe com fotógrafos vinculados |
+| `PATCH /admin/events/:id` | admin | Edita campos; `{ "published": true }` publica |
+| `PUT /admin/events/:id/photographers/:photographerId` | admin | Vincula fotógrafo ao evento |
+| `DELETE /admin/events/:id/photographers/:photographerId` | admin | Desvincula |
+| `POST /admin/photographers` | admin | Cria a conta do fotógrafo (nome, e-mail, senha inicial, chave Pix opcional) |
+| `GET /admin/photographers` | admin | Lista fotógrafos |
+| `GET /photographer/events` | fotógrafo | Só os eventos em que ele está vinculado |
+
+Exemplo de criação de evento:
+
+```json
+POST /admin/events
+{ "name": "Formatura Medicina 2026", "date": "2026-12-20T20:00:00Z", "location": "Clube Central", "pricePerPhoto": 1500 }
+```
+
+Pendente nesta área: trocar/recuperar senha, desativar fotógrafo, preço por fotógrafo (hoje o preço é por evento).

@@ -2,7 +2,15 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import jwt from "@fastify/jwt";
 import { getPrisma } from "./db.js";
+import { ZodError } from "zod";
 import { authRoutes } from "./modules/auth/auth.routes.js";
+import { eventRoutes } from "./modules/events/events.routes.js";
+import { prismaEventStore, type EventStore } from "./modules/events/event-store.js";
+import { photographerRoutes } from "./modules/photographers/photographers.routes.js";
+import {
+  prismaPhotographerStore,
+  type PhotographerStore,
+} from "./modules/photographers/photographer-store.js";
 import { prismaUserStore, type UserStore } from "./modules/users/user-store.js";
 
 export interface AppOptions {
@@ -12,10 +20,21 @@ export interface AppOptions {
   logger?: boolean;
   /** Troque nos testes para não depender do banco. */
   users?: UserStore;
+  events?: EventStore;
+  photographers?: PhotographerStore;
 }
 
 export async function buildApp(opts: AppOptions) {
   const app = Fastify({ logger: opts.logger ?? true });
+
+  // Parâmetros de rota inválidos (zod) viram 400 em vez de 500.
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof ZodError) {
+      return reply.code(400).send({ error: "Dados inválidos", details: err.flatten().fieldErrors });
+    }
+    return reply.send(err);
+  });
+
   await app.register(cors, { origin: true });
   await app.register(jwt, {
     secret: opts.jwtSecret,
@@ -33,7 +52,11 @@ export async function buildApp(opts: AppOptions) {
     }
   });
 
+  const photographers = opts.photographers ?? prismaPhotographerStore();
+
   await app.register(authRoutes, { users: opts.users ?? prismaUserStore() });
+  await app.register(photographerRoutes, { photographers });
+  await app.register(eventRoutes, { events: opts.events ?? prismaEventStore(), photographers });
 
   return app;
 }

@@ -11,6 +11,9 @@ import {
   prismaPhotographerStore,
   type PhotographerStore,
 } from "./modules/photographers/photographer-store.js";
+import { photoRoutes } from "./modules/photos/photos.routes.js";
+import { prismaPhotoStore, type PhotoStore } from "./modules/photos/photo-store.js";
+import type { FileStorage } from "./modules/storage/file-storage.js";
 import { prismaUserStore, type UserStore } from "./modules/users/user-store.js";
 
 export interface AppOptions {
@@ -18,10 +21,17 @@ export interface AppOptions {
   /** Validade do token (ex.: "7d", "12h"). */
   jwtExpiresIn?: string;
   logger?: boolean;
+  /** Onde ficam as fotos (disco em desenvolvimento, S3 em produção). */
+  storage: FileStorage;
+  /** Texto da marca d'água das prévias. */
+  watermarkText?: string;
+  /** Tamanho máximo de cada foto enviada, em bytes. */
+  maxUploadBytes?: number;
   /** Troque nos testes para não depender do banco. */
   users?: UserStore;
   events?: EventStore;
   photographers?: PhotographerStore;
+  photos?: PhotoStore;
 }
 
 export async function buildApp(opts: AppOptions) {
@@ -56,7 +66,16 @@ export async function buildApp(opts: AppOptions) {
 
   await app.register(authRoutes, { users: opts.users ?? prismaUserStore() });
   await app.register(photographerRoutes, { photographers });
-  await app.register(eventRoutes, { events: opts.events ?? prismaEventStore(), photographers });
+  const events = opts.events ?? prismaEventStore();
+  await app.register(eventRoutes, { events, photographers });
+  await app.register(photoRoutes, {
+    photos: opts.photos ?? prismaPhotoStore(),
+    events,
+    photographers,
+    storage: opts.storage,
+    watermarkText: opts.watermarkText ?? "PREVIEW",
+    maxUploadBytes: opts.maxUploadBytes ?? 25 * 1024 * 1024,
+  });
 
   return app;
 }

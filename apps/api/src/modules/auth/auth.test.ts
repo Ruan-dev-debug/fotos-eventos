@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../../app.js";
+import { memoryStorage } from "../../test-utils/memory-storage.js";
 import type { NewUser, UserRecord, UserStore } from "../users/user-store.js";
 import { requireRole } from "./guards.js";
 import { hashPassword } from "./password.js";
@@ -29,7 +30,7 @@ describe("auth", () => {
   const store = memoryStore();
 
   before(async () => {
-    app = await buildApp({ jwtSecret: "segredo-de-teste-1234", logger: false, users: store });
+    app = await buildApp({ jwtSecret: "segredo-de-teste-1234", logger: false, users: store, storage: memoryStorage() });
     app.get("/_admin", { preHandler: requireRole("ADMIN") }, async () => ({ ok: true }));
     store.all.push({
       id: "admin1",

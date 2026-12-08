@@ -21,6 +21,8 @@ export interface PhotographerStore {
   create(data: NewPhotographer): Promise<PhotographerRecord>;
   list(): Promise<PhotographerRecord[]>;
   findById(id: string): Promise<PhotographerRecord | null>;
+  /** Perfil de fotógrafo a partir do usuário logado. */
+  findByUserId(userId: string): Promise<PhotographerRecord | null>;
 }
 
 const select = {
@@ -75,6 +77,11 @@ export function prismaPhotographerStore(): PhotographerStore {
 
     async findById(id) {
       const row = await db().photographer.findUnique({ where: { id }, select });
+      return row ? toRecord(row) : null;
+    },
+
+    async findByUserId(userId) {
+      const row = await db().photographer.findUnique({ where: { userId }, select });
       return row ? toRecord(row) : null;
     },
   };

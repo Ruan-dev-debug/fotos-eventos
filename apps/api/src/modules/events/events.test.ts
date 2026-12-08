@@ -2,108 +2,9 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../../app.js";
+import { memoryStorage } from "../../test-utils/memory-storage.js";
 import { hashPassword } from "../auth/password.js";
-import type { PhotographerRecord, PhotographerStore } from "../photographers/photographer-store.js";
-import { EmailAlreadyUsedError, type UserRecord, type UserStore } from "../users/user-store.js";
-import type { EventRecord, EventStore } from "./event-store.js";
-
-// ---------- Armazenamentos em memória (sem banco) ----------
-
-function memoryUsers(): UserStore & { all: UserRecord[] } {
-  const all: UserRecord[] = [];
-  return {
-    all,
-    async findByEmail(email) {
-      return all.find((u) => u.email === email) ?? null;
-    },
-    async findById(id) {
-      return all.find((u) => u.id === id) ?? null;
-    },
-    async create(data) {
-      const user = { id: `u${all.length + 1}`, ...data };
-      all.push(user);
-      return user;
-    },
-  };
-}
-
-function memoryPhotographers(users: ReturnType<typeof memoryUsers>): PhotographerStore {
-  const all: PhotographerRecord[] = [];
-  return {
-    async create({ name, email, passwordHash, pixKey }) {
-      if (users.all.some((u) => u.email === email)) throw new EmailAlreadyUsedError();
-      const user = await users.create({ name, email, passwordHash, role: "PHOTOGRAPHER" });
-      const record = { id: `p${all.length + 1}`, userId: user.id, name, email, pixKey: pixKey ?? null };
-      all.push(record);
-      return record;
-    },
-    async list() {
-      return [...all];
-    },
-    async findById(id) {
-      return all.find((p) => p.id === id) ?? null;
-    },
-  };
-}
-
-function memoryEvents(photographers: PhotographerStore): EventStore {
-  const events: EventRecord[] = [];
-  const links = new Set<string>(); // "eventId|photographerId"
-  const key = (e: string, p: string) => `${e}|${p}`;
-
-  return {
-    async list({ onlyPublished }) {
-      return events.filter((e) => !onlyPublished || e.published);
-    },
-    async findById(id) {
-      return events.find((e) => e.id === id) ?? null;
-    },
-    async findBySlug(slug) {
-      return events.find((e) => e.slug === slug) ?? null;
-    },
-    async slugExists(slug) {
-      return events.some((e) => e.slug === slug);
-    },
-    async create(data) {
-      const event: EventRecord = {
-        id: `e${events.length + 1}`,
-        location: null,
-        coverUrl: null,
-        published: false,
-        createdAt: new Date(),
-        ...data,
-      };
-      events.push(event);
-      return event;
-    },
-    async update(id, patch) {
-      const event = events.find((e) => e.id === id);
-      if (!event) return null;
-      Object.assign(event, patch);
-      return event;
-    },
-    async addPhotographer(eventId, photographerId) {
-      links.add(key(eventId, photographerId));
-    },
-    async removePhotographer(eventId, photographerId) {
-      return links.delete(key(eventId, photographerId));
-    },
-    async listPhotographers(eventId) {
-      const out = [];
-      for (const k of links) {
-        const [e, p] = k.split("|");
-        const photographer = e === eventId ? await photographers.findById(p) : null;
-        if (photographer) out.push({ id: photographer.id, name: photographer.name, email: photographer.email });
-      }
-      return out;
-    },
-    async listByPhotographerUser(userId) {
-      const mine = (await photographers.list()).find((p) => p.userId === userId);
-      if (!mine) return [];
-      return events.filter((e) => links.has(key(e.id, mine.id)));
-    },
-  };
-}
+import { memoryEvents, memoryPhotographers, memoryUsers } from "../../test-utils/memory-stores.js";
 
 // ---------- Testes ----------
 
@@ -126,7 +27,7 @@ describe("eventos e fotógrafos", () => {
     const users = memoryUsers();
     const photographers = memoryPhotographers(users);
     const events = memoryEvents(photographers);
-    app = await buildApp({ jwtSecret: "segredo-de-teste-1234", logger: false, users, photographers, events });
+    app = await buildApp({ jwtSecret: "segredo-de-teste-1234", logger: false, users, photographers, events, storage: memoryStorage() });
 
     users.all.push({
       id: "admin1",

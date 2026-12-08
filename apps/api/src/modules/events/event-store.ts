@@ -50,6 +50,8 @@ export interface EventStore {
   listPhotographers(eventId: string): Promise<PhotographerSummary[]>;
   /** Eventos em que o usuário (fotógrafo) está vinculado. */
   listByPhotographerUser(userId: string): Promise<EventRecord[]>;
+  /** O usuário (fotógrafo) está vinculado a este evento? */
+  isUserLinked(eventId: string, userId: string): Promise<boolean>;
 }
 
 const eventSelect = {
@@ -109,6 +111,11 @@ export function prismaEventStore(): EventStore {
         name: r.photographer.user.name,
         email: r.photographer.user.email,
       }));
+    },
+
+    async isUserLinked(eventId, userId) {
+      const count = await db().eventPhotographer.count({ where: { eventId, photographer: { userId } } });
+      return count > 0;
     },
 
     async listByPhotographerUser(userId) {

@@ -72,3 +72,45 @@ POST /admin/events
 ```
 
 Pendente nesta área: trocar/recuperar senha, desativar fotógrafo, preço por fotógrafo (hoje o preço é por evento).
+
+## Upload de fotos (Etapa 04)
+
+Quem envia: **admin** (qualquer evento) ou **fotógrafo vinculado** ao evento. O original é guardado
+**intacto em área privada**; o público só enxerga a **prévia** (máx. 1600 px, marca d'água, JPEG sem metadados/GPS).
+
+| Rota | Quem | O que faz |
+| ---- | ---- | --------- |
+| `POST /manage/events/:id/photos` | admin / fotógrafo do evento | Envia até 20 fotos (`multipart/form-data`, campo `file`) |
+| `GET /manage/events/:id/photos?page=1&pageSize=60` | admin / fotógrafo do evento | Todas as fotos do evento (com `status`) |
+| `DELETE /manage/photos/:id` | admin; fotógrafo só as próprias | Apaga a foto e os arquivos. Foto **já vendida → 409** |
+| `GET /events/:slug/photos?page=1&pageSize=60` | público | Fotos prontas de um evento **publicado** (só `id`, `previewUrl`) |
+| `GET /photos/:id/preview` | público* | Imagem da prévia |
+
+\* Em evento **não publicado**, a prévia só é entregue à equipe do evento (precisa do cabeçalho `Authorization`).
+O navegador não envia esse cabeçalho em `<img src>`; nas telas da equipe, busque a imagem com `fetch` e use `URL.createObjectURL`.
+
+Regras do upload:
+- Aceita JPEG, PNG e WebP, **conferidos pelo conteúdo** (renomear um `.txt` para `.jpg` não passa). Máx. `MAX_UPLOAD_MB` por arquivo (padrão 25).
+- Lote parcial: as fotos boas entram e a resposta lista as recusadas em `failed` (`201` se ao menos uma entrou; `400` se nenhuma).
+- Acima de 20 arquivos por envio, o excedente é recusado: envie em lotes.
+- Não existe rota pública para o original. A entrega do original após a compra é a **Etapa 09**.
+
+Exemplo (PowerShell 7+ ou `curl`):
+
+```bash
+curl -X POST http://localhost:3333/manage/events/ID_DO_EVENTO/photos \
+  -H "Authorization: Bearer SEU_TOKEN" \
+  -F "file=@foto1.jpg" -F "file=@foto2.jpg"
+```
+
+### Onde as fotos ficam
+Escolha com `STORAGE_DRIVER` no `.env`:
+- `local` (padrão): pasta `storage/originals` e `storage/previews` na raiz do projeto. Não precisa de Docker. A pasta está no `.gitignore`.
+- `s3`: buckets compatíveis com S3 (AWS, Cloudflare R2, Garage, MinIO...). Preencha as variáveis `S3_*`; o bucket de **originais deve ser privado**.
+
+Para usar outro serviço no futuro, basta implementar a interface `FileStorage` (`src/modules/storage/file-storage.ts`).
+
+### Observações
+- `status = READY` significa "prévia gerada e foto visível". A indexação de rostos (Etapa 05) será um passo à parte.
+- A prévia é gerada durante o envio (rápido para lotes pequenos). Se lotes grandes ficarem lentos, o passo seguinte é mover isso para a fila (Redis).
+- O `S3Storage` foi escrito e confere no TypeScript, mas ainda **não foi testado contra um bucket real**.

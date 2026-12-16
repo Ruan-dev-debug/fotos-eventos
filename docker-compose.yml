@@ -36,7 +36,7 @@ services:
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
       MAX_CONCURRENCY: ${AI_MAX_CONCURRENCY:-2}
     ports:
-      - "8001:8000"
+      - "${AI_PORT:-8000}:8000"
     restart: unless-stopped
 
 volumes:

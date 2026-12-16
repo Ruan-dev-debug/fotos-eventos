@@ -28,8 +28,17 @@ const schema = z
     // Upload e prévia
     WATERMARK_TEXT: z.string().min(1).max(40).default("PREVIEW"),
     MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(100).default(25),
+
+    // Serviço de IA (opcional: sem URL, o upload funciona mas as fotos não são indexadas)
+    AI_SERVICE_URL: z.string().url().optional(),
+    AI_SERVICE_TOKEN: z.string().optional(),
+    AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
+    FACE_INDEX_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(2),
   })
   .superRefine((env, ctx) => {
+    if (env.AI_SERVICE_URL && (env.AI_SERVICE_TOKEN ?? "").length < 16) {
+      ctx.addIssue({ code: "custom", path: ["AI_SERVICE_TOKEN"], message: "AI_SERVICE_TOKEN (mínimo 16 caracteres) é obrigatório quando AI_SERVICE_URL está definido" });
+    }
     if (env.STORAGE_DRIVER !== "s3") return;
     for (const key of ["S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET_ORIGINALS", "S3_BUCKET_PREVIEWS"] as const) {
       if (!env[key]) {

@@ -11,6 +11,9 @@ import {
   prismaPhotographerStore,
   type PhotographerStore,
 } from "./modules/photographers/photographer-store.js";
+import { faceRoutes } from "./modules/faces/faces.routes.js";
+import type { FaceStore } from "./modules/faces/face-store.js";
+import type { PhotoIndexer } from "./modules/faces/photo-indexer.js";
 import { photoRoutes } from "./modules/photos/photos.routes.js";
 import { prismaPhotoStore, type PhotoStore } from "./modules/photos/photo-store.js";
 import type { FileStorage } from "./modules/storage/file-storage.js";
@@ -32,6 +35,10 @@ export interface AppOptions {
   events?: EventStore;
   photographers?: PhotographerStore;
   photos?: PhotoStore;
+  /** Banco de rostos. Sem ele, as rotas de rostos não são registradas. */
+  faces?: FaceStore;
+  /** Indexa rostos em segundo plano após o upload. Sem ele, o upload não aciona a IA. */
+  indexer?: PhotoIndexer;
 }
 
 export async function buildApp(opts: AppOptions) {
@@ -75,7 +82,9 @@ export async function buildApp(opts: AppOptions) {
     storage: opts.storage,
     watermarkText: opts.watermarkText ?? "PREVIEW",
     maxUploadBytes: opts.maxUploadBytes ?? 25 * 1024 * 1024,
+    onPhotoReady: opts.indexer ? (id) => opts.indexer!.enqueue(id) : undefined,
   });
+  if (opts.faces) await app.register(faceRoutes, { faces: opts.faces, events, indexer: opts.indexer });
 
   return app;
 }

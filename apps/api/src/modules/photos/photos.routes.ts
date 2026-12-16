@@ -29,6 +29,8 @@ export interface PhotoRoutesOptions {
   storage: FileStorage;
   watermarkText: string;
   maxUploadBytes: number;
+  /** Chamado depois que a foto é gravada. Não pode atrasar nem derrubar o upload. */
+  onPhotoReady?: (photoId: string) => void;
 }
 
 /** O que o público vê de uma foto: só a prévia. Nunca a chave do original. */
@@ -45,7 +47,7 @@ const staffPhoto = (p: PhotoRecord) => ({
 });
 
 export async function photoRoutes(app: FastifyInstance, opts: PhotoRoutesOptions) {
-  const { photos, events, photographers, storage, watermarkText, maxUploadBytes } = opts;
+  const { photos, events, photographers, storage, watermarkText, maxUploadBytes, onPhotoReady } = opts;
 
   await app.register(multipart, {
     limits: { fileSize: maxUploadBytes, files: MAX_FILES_PER_REQUEST, fields: 5 },
@@ -121,6 +123,11 @@ export async function photoRoutes(app: FastifyInstance, opts: PhotoRoutesOptions
               uploadedById: req.user.sub,
             });
             uploaded.push(staffPhoto(record));
+            try {
+              onPhotoReady?.(record.id);
+            } catch (err) {
+              req.log.error({ err, photoId: record.id }, "falha ao enfileirar indexação de rostos");
+            }
           } catch (err) {
             // Não deixa arquivo órfão se algo falhar depois de gravar
             await Promise.allSettled([storage.delete("originals", originalKey), storage.delete("previews", previewKey)]);

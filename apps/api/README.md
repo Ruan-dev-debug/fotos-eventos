@@ -145,3 +145,14 @@ tudo acontece em um schema temporário, apagado no final.
 $env:TEST_DATABASE_URL="postgresql://fotos:SUA_SENHA@localhost:5432/fotos"
 npm test -w apps/api
 ```
+
+## Indexação de rostos (Etapa 05, parte 3)
+
+Ao enviar fotos, a API responde na hora e manda cada foto para a IA **em segundo plano**
+(fila em memória, `FACE_INDEX_CONCURRENCY` ao mesmo tempo, com novas tentativas se a IA estiver fora do ar).
+Se `AI_SERVICE_URL` não estiver definido, o upload funciona normalmente e só não indexa.
+
+- `GET  /manage/events/:id/faces` → `{photos, indexed, faces, aiEnabled, queued}` (admin ou fotógrafo vinculado)
+- `POST /manage/events/:id/faces/reindex` → `202 {queued}`; reenvia à IA as fotos ainda não lidas
+
+Ao iniciar, a API também reenfileira até 500 fotos pendentes. Fotos que a IA não leu ficam sem `facesIndexedAt` e são recuperadas no próximo reindex.

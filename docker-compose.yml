@@ -28,6 +28,17 @@ services:
     volumes:
       - miniodata:/data
 
+  # Serviço de IA (reconhecimento facial). Subir com: docker compose --profile ai up -d --build ai
+  ai:
+    build: ./apps/ai
+    profiles: ["ai"]
+    environment:
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      MAX_CONCURRENCY: ${AI_MAX_CONCURRENCY:-2}
+    ports:
+      - "8001:8000"
+    restart: unless-stopped
+
 volumes:
   pgdata:
   miniodata:

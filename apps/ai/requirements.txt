@@ -1,0 +1,28 @@
+# Servidor
+fastapi==0.115.6
+uvicorn==0.34.0
+python-multipart==0.0.20
+
+# Imagem e cálculo
+pillow==11.0.0
+numpy==1.26.4
+scipy==1.14.1
+scikit-image==0.24.0
+opencv-python-headless==4.10.0.84
+
+# Reconhecimento facial
+onnxruntime==1.19.2
+onnx==1.17.0
+easydict==1.13
+tqdm==4.67.1
+requests==2.32.3
+
+# Dependências que o `insightface` importa no carregamento, mesmo sem usarmos a parte de máscaras 3D.
+# (albumentations 1.4.18 usa o OpenCV "headless"; versões mais antigas exigem o completo, que quebra no Docker.)
+albumentations==1.4.18
+matplotlib==3.9.2
+prettytable==3.12.0
+
+# O pacote `insightface` NÃO está aqui de propósito: ele puxa o OpenCV "completo" (que exige
+# bibliotecas gráficas ausentes no Docker) e precisa ser compilado. O Dockerfile o instala à parte:
+#   pip install --no-deps --no-build-isolation insightface==0.7.3

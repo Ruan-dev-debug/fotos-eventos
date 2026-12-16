@@ -1,6 +1,7 @@
 // Schema inicial (Etapa 01). Valores monetários em centavos.
-// Embeddings de rosto usam pgvector (tipo Unsupported no Prisma).
-// A extensão e o índice HNSW ficam em SQL manual (ver apps/api/README.md).
+// Embeddings de rosto usam pgvector (tipo Unsupported no Prisma): leitura e gravação
+// por SQL puro em src/modules/faces. Não há índice vetorial (HNSW): a busca é sempre
+// restrita a um evento, então a varredura é pequena.
 
 generator client {
   provider = "prisma-client-js"
@@ -92,6 +93,9 @@ model Photo {
   status         PhotoStatus   @default(UPLOADED)
   uploadedById   String
   createdAt      DateTime      @default(now())
+  // Quando os rostos desta foto foram lidos pela IA. Nulo = ainda não indexada
+  // (diferente de "indexada e sem nenhum rosto", que tem data e zero linhas em FaceEmbedding).
+  facesIndexedAt DateTime?
   faces          FaceEmbedding[]
   orderItems     OrderItem[]
 

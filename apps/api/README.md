@@ -114,3 +114,34 @@ Para usar outro serviço no futuro, basta implementar a interface `FileStorage` 
 - `status = READY` significa "prévia gerada e foto visível". A indexação de rostos (Etapa 05) será um passo à parte.
 - A prévia é gerada durante o envio (rápido para lotes pequenos). Se lotes grandes ficarem lentos, o passo seguinte é mover isso para a fila (Redis).
 - O `S3Storage` foi escrito e confere no TypeScript, mas ainda **não foi testado contra um bucket real**.
+
+## Rostos no banco (Etapa 05 — parte 1 de 4)
+
+A Etapa 05 está dividida em quatro partes: **1)** banco de rostos (esta), **2)** serviço de IA em Python,
+**3)** indexação das fotos em segundo plano, **4)** busca por selfie.
+
+Nesta parte ainda **não há rota nova**: é a base que as próximas usam (`src/modules/faces`).
+
+- **Migration** `20261215000000_photo_faces_indexed_at`: `Photo.facesIndexedAt`. Nulo = a IA ainda não leu a foto;
+  com data e zero linhas em `FaceEmbedding` = "lida, sem nenhum rosto".
+- **`FaceStore`** (`face-store.ts`):
+  - `replaceFaces(photoId, faces)`: troca os rostos da foto e marca como indexada, numa transação.
+  - `listUnindexed({ eventId?, limit })`: fotos prontas que ainda precisam passar pela IA.
+  - `searchByEmbedding(eventId, vetor, { maxDistance, limit })`: fotos **daquele evento** com um rosto parecido,
+    da mais parecida para a menos, uma vez por foto. Distância de cosseno: `0` idêntico, `1` sem relação (similaridade = `1 - distância`).
+  - `stats(eventId)`: quantas fotos, quantas indexadas, quantos rostos.
+- O vetor tem **512 valores** (o modelo InsightFace). Vetor com outro tamanho ou com `NaN` é recusado antes de ir ao banco.
+- O Prisma não entende a coluna `vector`, então esta parte usa **SQL puro com parâmetros** (nunca texto concatenado).
+- Sem índice vetorial (HNSW) por enquanto: a busca é sempre dentro de um evento. Se um dia ficar lenta,
+  crie o índice **fora** do `prisma migrate dev` (ele tenta apagar índices que o schema não conhece).
+
+### Rodando os testes de banco
+
+Os testes comuns (`npm test -w apps/api`) não precisam de banco. Os de rostos têm uma parte que roda num Postgres
+**real** com pgvector e fica "skipped" se você não indicar o banco. É seguro apontar para o banco de desenvolvimento:
+tudo acontece em um schema temporário, apagado no final.
+
+```powershell
+$env:TEST_DATABASE_URL="postgresql://fotos:SUA_SENHA@localhost:5432/fotos"
+npm test -w apps/api
+```

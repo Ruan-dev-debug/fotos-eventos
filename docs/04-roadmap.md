@@ -21,7 +21,7 @@
 - [x] 02 Login e usuários
 - [x] 03 Eventos e fotógrafos
 - [x] 04 Upload e armazenamento
-- [ ] 05 IA e reconhecimento facial
+- [ ] 05 IA e reconhecimento facial — em 4 partes: **1 banco de rostos ✅** · 2 serviço de IA · 3 indexação das fotos · 4 busca por selfie
 - [ ] 06 Site do cliente e galerias
 - [ ] 07 Carrinho e pacotes
 - [ ] 08 Pagamentos — **equipe de pagamentos** (ver [docs/05-pagamentos.md](05-pagamentos.md))

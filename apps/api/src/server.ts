@@ -20,21 +20,24 @@ const logger: Logger = {
 };
 
 // Sem AI_SERVICE_URL o sistema funciona, só não indexa rostos.
-const indexer =
+const faceService =
   config.AI_SERVICE_URL && config.AI_SERVICE_TOKEN
-    ? createPhotoIndexer({
+    ? createHttpFaceService({
+        baseUrl: config.AI_SERVICE_URL,
+        token: config.AI_SERVICE_TOKEN,
+        timeoutMs: config.AI_TIMEOUT_MS,
+      })
+    : undefined;
+const indexer = faceService
+  ? createPhotoIndexer({
         photos,
         faces,
         storage,
-        service: createHttpFaceService({
-          baseUrl: config.AI_SERVICE_URL,
-          token: config.AI_SERVICE_TOKEN,
-          timeoutMs: config.AI_TIMEOUT_MS,
-        }),
+        service: faceService,
         concurrency: config.FACE_INDEX_CONCURRENCY,
         logger,
       })
-    : undefined;
+  : undefined;
 
 const app = await buildApp({
   jwtSecret: config.JWT_SECRET,
@@ -45,6 +48,13 @@ const app = await buildApp({
   photos,
   faces,
   indexer,
+  faceService,
+  faceSearch: {
+    minSimilarity: config.FACE_MATCH_MIN_SIMILARITY,
+    limit: config.FACE_SEARCH_LIMIT,
+    maxSelfieBytes: config.SELFIE_MAX_MB * 1024 * 1024,
+    ratePerMinute: config.SELFIE_RATE_LIMIT_PER_MIN,
+  },
 });
 appLog = app.log;
 

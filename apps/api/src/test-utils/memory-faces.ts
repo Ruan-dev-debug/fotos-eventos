@@ -6,7 +6,14 @@ import type { PhotoStore } from "../modules/photos/photo-store.js";
 export function memoryFaces(photos: PhotoStore & { all: { id: string; eventId: string; status: string }[] }) {
   const byPhoto = new Map<string, FaceInput[]>();
   const indexed = new Set<string>();
-  const store: FaceStore & { byPhoto: typeof byPhoto; indexed: typeof indexed } = {
+  const store: FaceStore & {
+    byPhoto: typeof byPhoto;
+    indexed: typeof indexed;
+    matches: { photoId: string; distance: number }[];
+    searches: { eventId: string; maxDistance: number; limit: number }[];
+  } = {
+    matches: [],
+    searches: [],
     byPhoto,
     indexed,
     async replaceFaces(photoId, faces) {
@@ -27,8 +34,9 @@ export function memoryFaces(photos: PhotoStore & { all: { id: string; eventId: s
         faces: ready.reduce((n, p) => n + (byPhoto.get(p.id)?.length ?? 0), 0),
       };
     },
-    async searchByEmbedding() {
-      return [];
+    async searchByEmbedding(eventId, _embedding, o) {
+      store.searches.push({ eventId, ...o });
+      return store.matches.filter((m) => m.distance <= o.maxDistance).slice(0, o.limit);
     },
   };
   return store;

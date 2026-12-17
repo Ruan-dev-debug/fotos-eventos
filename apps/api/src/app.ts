@@ -12,6 +12,8 @@ import {
   type PhotographerStore,
 } from "./modules/photographers/photographer-store.js";
 import { faceRoutes } from "./modules/faces/faces.routes.js";
+import type { FaceService } from "./modules/faces/face-service.js";
+import { defaultFaceSearch, searchRoutes, type FaceSearchOptions } from "./modules/faces/search.routes.js";
 import type { FaceStore } from "./modules/faces/face-store.js";
 import type { PhotoIndexer } from "./modules/faces/photo-indexer.js";
 import { photoRoutes } from "./modules/photos/photos.routes.js";
@@ -39,6 +41,10 @@ export interface AppOptions {
   faces?: FaceStore;
   /** Indexa rostos em segundo plano após o upload. Sem ele, o upload não aciona a IA. */
   indexer?: PhotoIndexer;
+  /** Cliente da IA usado na busca por selfie. */
+  faceService?: FaceService;
+  /** Ajustes da busca por selfie (limiar, limite de fotos, tamanho e taxa). */
+  faceSearch?: Partial<FaceSearchOptions>;
 }
 
 export async function buildApp(opts: AppOptions) {
@@ -48,6 +54,9 @@ export async function buildApp(opts: AppOptions) {
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof ZodError) {
       return reply.code(400).send({ error: "Dados inválidos", details: err.flatten().fieldErrors });
+    }
+    if ((err as { statusCode?: number }).statusCode === 429) {
+      return reply.code(429).send({ error: (err as Error).message });
     }
     return reply.send(err);
   });
@@ -84,7 +93,15 @@ export async function buildApp(opts: AppOptions) {
     maxUploadBytes: opts.maxUploadBytes ?? 25 * 1024 * 1024,
     onPhotoReady: opts.indexer ? (id) => opts.indexer!.enqueue(id) : undefined,
   });
-  if (opts.faces) await app.register(faceRoutes, { faces: opts.faces, events, indexer: opts.indexer });
+  if (opts.faces) {
+    await app.register(faceRoutes, { faces: opts.faces, events, indexer: opts.indexer });
+    await app.register(searchRoutes, {
+      faces: opts.faces,
+      events,
+      service: opts.faceService,
+      search: { ...defaultFaceSearch, ...opts.faceSearch },
+    });
+  }
 
   return app;
 }

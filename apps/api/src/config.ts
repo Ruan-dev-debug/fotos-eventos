@@ -33,6 +33,11 @@ const schema = z
     AI_SERVICE_URL: z.string().url().optional(),
     AI_SERVICE_TOKEN: z.string().optional(),
     AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
+    // Busca por selfie: similaridade mínima (0 a 1; maior = mais rígido), máximo de fotos, limites
+    FACE_MATCH_MIN_SIMILARITY: z.coerce.number().min(0.1).max(0.95).default(0.4),
+    FACE_SEARCH_LIMIT: z.coerce.number().int().min(1).max(500).default(100),
+    SELFIE_MAX_MB: z.coerce.number().int().min(1).max(25).default(10),
+    SELFIE_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).max(600).default(10),
     FACE_INDEX_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(2),
   })
   .superRefine((env, ctx) => {

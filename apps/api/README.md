@@ -156,3 +156,9 @@ Se `AI_SERVICE_URL` não estiver definido, o upload funciona normalmente e só n
 - `POST /manage/events/:id/faces/reindex` → `202 {queued}`; reenvia à IA as fotos ainda não lidas
 
 Ao iniciar, a API também reenfileira até 500 fotos pendentes. Fotos que a IA não leu ficam sem `facesIndexedAt` e são recuperadas no próximo reindex.
+
+## Busca por selfie (Etapa 05, parte 4)
+
+`POST /events/:slug/search-by-selfie` (pública, multipart campo `selfie`) → fotos do evento com o rosto da pessoa.
+Detalhes, privacidade e ajuste do limiar em [docs/06-reconhecimento-facial.md](../../docs/06-reconhecimento-facial.md).
+Variáveis: `FACE_MATCH_MIN_SIMILARITY`, `FACE_SEARCH_LIMIT`, `SELFIE_MAX_MB`, `SELFIE_RATE_LIMIT_PER_MIN`.

@@ -25,6 +25,9 @@ O cliente só vê **prévias com marca d'água**; o original nunca é exposto aq
 - Busca sempre restrita a **um evento publicado**. Limite de tentativas por IP (`SELFIE_RATE_LIMIT_PER_MIN`). Atrás de proxy/CDN, configurar `trustProxy` no Fastify para o limite enxergar o IP real.
 - A IA só aceita chamadas com `x-ai-token` e não deve ficar exposta à internet (só a API fala com ela).
 
+## No site (apps/web)
+`/eventos/:slug/buscar`: o cliente envia a selfie (câmera ou arquivo), marca o **consentimento** e vê as fotos encontradas. A selfie é reduzida no aparelho e enviada só para esta rota; fica apenas na memória da tela. Em celular acessado por IP (sem https) o botão "Usar a câmera" não aparece, mas "Tirar ou escolher uma foto" abre a câmera nativa.
+
 ## Ajustando a precisão
 `FACE_MATCH_MIN_SIMILARITY` (padrão 0.40) decide o que conta como "é você". Mais alto = menos falsos positivos, mas pode perder fotos de perfil/ângulo ruim. O valor padrão foi escolhido com poucas imagens: **ajuste com fotos reais de um evento** (teste com 3–5 pessoas, em ângulos variados) antes de lançar.
 

@@ -25,6 +25,9 @@ docker compose up -d      # Postgres (pgvector), Redis e MinIO (S3 local)
 | Postgres | `localhost:5432` |
 | MinIO (console) | http://localhost:9001 |
 | Redis | `localhost:6379` |
+| API | http://localhost:3333 (`npm run dev:api`) |
+| Site | http://localhost:5173 (`npm run dev:web`) |
+| Serviço de IA | http://localhost:8001 (`docker compose --profile ai up -d ai`) |
 
 ## Documentação
 
